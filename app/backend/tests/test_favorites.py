@@ -97,7 +97,7 @@ class TestAddFavorite:
     def test_successful_save_returns_201(self, client, mock_tmdb, mock_cache, mock_actor_repo):
         mock_actor_repo["get_actor"].return_value = None
         mock_tmdb["get_person_details"].return_value = {"id": 31, "name": "Tom Hanks"}
-        mock_tmdb["get_person_movie_credits"].return_value = {
+        mock_tmdb["get_person_combined_credits"].return_value = {
             "cast": [
                 {"id": 1, "title": "Forrest Gump"},
                 {"id": 2, "title": "Cast Away"},
@@ -114,7 +114,7 @@ class TestAddFavorite:
         data = resp.get_json()
         assert data["success"] is True
         assert data["actor_id"] == "31"
-        assert data["total_movies"] == 2
+        assert data["total_credits"] == 2
         mock_actor_repo["save_actor_movies"].assert_called_once()
 
 

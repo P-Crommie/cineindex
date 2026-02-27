@@ -52,6 +52,11 @@ class Config:
     # Rate Limiting
     RATE_LIMIT_ENABLED = os.getenv("RATE_LIMIT_ENABLED", "True").lower() == "true"
     RATE_LIMIT_DEFAULT = os.getenv("RATE_LIMIT_DEFAULT", "100 per hour")
+
+    # OpenTelemetry
+    OTEL_SERVICE_NAME = os.getenv("OTEL_SERVICE_NAME", "cineindex-backend")
+    OTEL_EXPORTER_OTLP_ENDPOINT = os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://localhost:4318")
+    OTEL_ENVIRONMENT = os.getenv("OTEL_ENVIRONMENT", "development")
     
     @classmethod
     def validate(cls) -> list[str]:

@@ -3,6 +3,7 @@ import redis
 from redis.exceptions import RedisError
 import json
 import hashlib
+from opentelemetry import trace
 import logging
 from typing import Optional, Any, Callable
 from functools import wraps
@@ -69,9 +70,13 @@ class CacheService:
 
         try:
             value = self.client.get(key)
-            if value:
-                return json.loads(value)
-            return None
+            result = json.loads(value) if value else None
+
+            span = trace.get_current_span()
+            if span.is_recording():
+                span.set_attribute("cache.hit", result is not None)
+
+            return result
         except (RedisError, json.JSONDecodeError) as e:
             logger.error(f"Cache get error for key {key}: {e}")
             return None
