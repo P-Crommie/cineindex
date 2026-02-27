@@ -1,0 +1,212 @@
+@import 'bootstrap/dist/css/bootstrap.min.css';
+@import 'bootstrap-icons/font/bootstrap-icons.css';
+
+:root {
+  --sidebar-width: 300px;
+  --header-height: 60px;
+}
+
+body {
+  background-color: #f6f9ff;
+  font-family: 'Open Sans', sans-serif;
+}
+
+/* ===== Header ===== */
+#header {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 997;
+  height: var(--header-height);
+  background-color: #fff;
+  box-shadow: 0px 2px 20px rgba(1, 41, 112, 0.1);
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+}
+
+.logo span {
+  font-size: 26px;
+  font-weight: 700;
+  color: #012970;
+  letter-spacing: 1px;
+}
+
+/* ===== Sidebar ===== */
+#sidebar {
+  position: fixed;
+  top: var(--header-height);
+  left: 0;
+  bottom: 0;
+  width: var(--sidebar-width);
+  z-index: 996;
+  background: #fff;
+  overflow-y: auto;
+  scrollbar-width: none;
+  box-shadow: 0px 0px 20px rgba(1, 41, 112, 0.1);
+  transition: all 0.3s;
+}
+
+.sidebar-nav {
+  padding: 20px 0 0 0;
+  margin: 0;
+  list-style: none;
+}
+
+.sidebar-nav .nav-item {
+  margin-bottom: 5px;
+}
+
+.sidebar-nav .nav-link {
+  display: flex;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 600;
+  color: #4154f1;
+  padding: 10px 15px;
+  border-radius: 4px;
+  transition: 0.3s;
+  text-decoration: none;
+}
+
+.sidebar-nav .nav-link i {
+  font-size: 16px;
+  margin-right: 10px;
+  color: #4154f1;
+}
+
+.sidebar-nav .nav-link.active {
+  color: #4154f1;
+  background: #f6f9ff;
+}
+
+.sidebar-nav .nav-link.collapsed {
+  color: #444444;
+}
+
+.sidebar-nav .nav-link.collapsed i {
+  color: #899bbd;
+}
+
+.sidebar-nav .nav-link:hover,
+.sidebar-nav .nav-link:hover i {
+  color: #4154f1;
+}
+
+.sidebar-nav .nav-heading {
+  font-size: 11px;
+  text-transform: uppercase;
+  color: #899bbd;
+  font-weight: 600;
+  padding: 10px 0 5px 15px;
+  letter-spacing: 0.5px;
+}
+
+/* ===== Main content ===== */
+#main {
+  margin-top: var(--header-height);
+  margin-left: var(--sidebar-width);
+  padding: 20px 30px;
+  min-height: calc(100vh - var(--header-height));
+  transition: all 0.3s;
+}
+
+/* ===== Footer ===== */
+#footer {
+  padding: 20px 0;
+  font-size: 14px;
+  border-top: 1px solid #cddfff;
+  color: #012970;
+  text-align: center;
+  margin-left: var(--sidebar-width);
+}
+
+/* ===== Cards ===== */
+.card {
+  border: 0;
+  box-shadow: 0px 0px 20px rgba(1, 41, 112, 0.1);
+  border-radius: 5px;
+}
+
+/* ===== Actor / Movie image fallback ===== */
+.img-fallback {
+  object-fit: cover;
+  background-color: #e9ecef;
+}
+
+/* ===== Scrollable movie credit row ===== */
+.movie-scroller {
+  display: flex;
+  overflow-x: auto;
+  gap: 12px;
+  padding-bottom: 10px;
+}
+
+.movie-scroller::-webkit-scrollbar {
+  height: 6px;
+}
+
+.movie-scroller::-webkit-scrollbar-thumb {
+  background: #4154f1;
+  border-radius: 3px;
+}
+
+.movie-scroller .movie-credit-card {
+  min-width: 180px;
+  flex-shrink: 0;
+}
+
+/* ===== Back-to-top button ===== */
+.back-to-top {
+  position: fixed;
+  visibility: hidden;
+  opacity: 0;
+  right: 15px;
+  bottom: 15px;
+  z-index: 99999;
+  background: #4154f1;
+  width: 40px;
+  height: 40px;
+  border-radius: 4px;
+  transition: all 0.4s;
+  text-decoration: none;
+  color: #fff;
+}
+
+.back-to-top.active {
+  visibility: visible;
+  opacity: 1;
+}
+
+/* ===== Toggle sidebar (mobile) ===== */
+.toggle-sidebar-btn {
+  font-size: 22px;
+  cursor: pointer;
+  margin-left: 10px;
+  color: #012970;
+}
+
+body.toggle-sidebar #sidebar {
+  left: calc(-1 * var(--sidebar-width));
+}
+
+body.toggle-sidebar #main,
+body.toggle-sidebar #footer {
+  margin-left: 0;
+}
+
+@media (max-width: 1199px) {
+  #sidebar {
+    left: calc(-1 * var(--sidebar-width));
+  }
+
+  #main,
+  #footer {
+    margin-left: 0;
+  }
+
+  body.toggle-sidebar #sidebar {
+    left: 0;
+  }
+}
