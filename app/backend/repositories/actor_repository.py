@@ -181,19 +181,29 @@ class ActorRepository(BaseRepository):
         # Remove existing movies for this actor
         self.movies_collection.delete_many({"actor_id": actor_id})
         
-        # Prepare documents
+        # Prepare documents (combined credits include both movies and TV shows)
         documents = []
-        for movie in movies:
+        seen_ids = set()
+        for credit in movies:
+            movie_id = str(credit.get('id'))
+            # Deduplicate by content id
+            if movie_id in seen_ids:
+                continue
+            seen_ids.add(movie_id)
+
+            media_type = credit.get('media_type', 'movie')
             doc = {
                 "actor_id": actor_id,
-                "movie_id": str(movie.get('id')),
-                "title": movie.get('title') or movie.get('original_title'),
-                "character": movie.get('character'),
-                "release_date": movie.get('release_date'),
-                "vote_average": movie.get('vote_average'),
-                "poster_path": movie.get('poster_path'),
-                "overview": movie.get('overview'),
-                "order": movie.get('order', 999),
+                "media_type": media_type,
+                "movie_id": movie_id,
+                "title": credit.get('title') or credit.get('name') or credit.get('original_title'),
+                "character": credit.get('character'),
+                "release_date": credit.get('release_date') or credit.get('first_air_date'),
+                "vote_average": credit.get('vote_average'),
+                "poster_path": credit.get('poster_path'),
+                "overview": credit.get('overview'),
+                "episode_count": credit.get('episode_count'),
+                "order": credit.get('order', 999),
                 "added_at": datetime.utcnow()
             }
             documents.append(doc)

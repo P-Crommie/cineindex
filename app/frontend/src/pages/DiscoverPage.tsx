@@ -131,7 +131,7 @@ export default function DiscoverPage() {
                                 src={movie.poster_path ? `${TMDB_IMG}${movie.poster_path}` : '/img/no-image.png'}
                                 className="card-img-top"
                                 alt={movie.title}
-                                style={{ height: 220, objectFit: 'cover' }}
+                                style={{ height: 220, objectFit: 'contain', backgroundColor: '#1a1a2e' }}
                               />
                               <div className="card-body p-2">
                                 <p className="card-title mb-1 fw-semibold" style={{ fontSize: '0.82rem' }}>
@@ -173,7 +173,7 @@ export default function DiscoverPage() {
                                 src={movie.poster_path ? `${TMDB_IMG}${movie.poster_path}` : '/img/no-image.png'}
                                 className="card-img-top"
                                 alt={movie.title}
-                                style={{ height: 220, objectFit: 'cover' }}
+                                style={{ height: 220, objectFit: 'contain', backgroundColor: '#1a1a2e' }}
                               />
                               <div className="card-body p-2">
                                 <p className="card-title mb-1 fw-semibold" style={{ fontSize: '0.82rem' }}>

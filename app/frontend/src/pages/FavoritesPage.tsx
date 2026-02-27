@@ -38,7 +38,7 @@ function FavoriteMovieCard({
           src={movie_data.poster_path ? `${TMDB_IMG}${movie_data.poster_path}` : '/img/no-image.png'}
           className="card-img-top"
           alt={movie_data.title}
-          style={{ height: 260, objectFit: 'cover', cursor: 'pointer' }}
+          style={{ height: 260, objectFit: 'contain', backgroundColor: '#1a1a2e', cursor: 'pointer' }}
           onClick={() => onView(movie._id)}
         />
         <div className="card-body">
@@ -83,7 +83,7 @@ function FavoriteTVCard({
           src={tv_data.poster_path ? `${TMDB_IMG}${tv_data.poster_path}` : '/img/no-image.png'}
           className="card-img-top"
           alt={tv_data.name}
-          style={{ height: 260, objectFit: 'cover', cursor: 'pointer' }}
+          style={{ height: 260, objectFit: 'contain', backgroundColor: '#1a1a2e', cursor: 'pointer' }}
           onClick={() => onView(show._id)}
         />
         <div className="card-body">

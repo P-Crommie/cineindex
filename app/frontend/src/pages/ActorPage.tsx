@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import LoadingSpinner from '@/components/shared/LoadingSpinner';
 import ErrorAlert from '@/components/shared/ErrorAlert';
 import ImageGallery from '@/components/actors/ImageGallery';
 import MovieDetailModal from '@/components/movies/MovieDetailModal';
-import { useActorDetails, useActorFilmography } from '@/hooks/useActors';
+import { useActorDetails, useActorFilmography, useAddFavorite } from '@/hooks/useActors';
 import type { MovieCredit, TVCredit } from '@/types';
 
 const TMDB_IMG = 'https://image.tmdb.org/t/p/w500';
@@ -20,7 +21,7 @@ function MovieCreditCard({ credit, onView }: { credit: MovieCredit; onView: (id:
           src={credit.poster_path ? `${TMDB_IMG}${credit.poster_path}` : '/img/no-image.png'}
           className="card-img-top"
           alt={credit.title}
-          style={{ height: 200, objectFit: 'cover' }}
+          style={{ height: 200, objectFit: 'contain', backgroundColor: '#1a1a2e' }}
         />
         <div className="card-body p-2">
           <p className="card-title mb-0 fw-semibold" style={{ fontSize: '0.8rem', lineHeight: 1.3 }}>
@@ -47,7 +48,7 @@ function TVCreditCard({ credit }: { credit: TVCredit }) {
           src={credit.poster_path ? `${TMDB_IMG}${credit.poster_path}` : '/img/no-image.png'}
           className="card-img-top"
           alt={credit.name}
-          style={{ height: 200, objectFit: 'cover' }}
+          style={{ height: 200, objectFit: 'contain', backgroundColor: '#1a1a2e' }}
         />
         <div className="card-body p-2">
           <p className="card-title mb-0 fw-semibold" style={{ fontSize: '0.8rem', lineHeight: 1.3 }}>
@@ -78,6 +79,21 @@ export default function ActorPage() {
 
   const { data: actor, isLoading, error } = useActorDetails(id ?? null);
   const { data: filmography } = useActorFilmography(id ?? null);
+  const addFavorite = useAddFavorite();
+
+  const handleSaveFavorite = async () => {
+    if (!actor || !id) return;
+    try {
+      await addFavorite.mutateAsync({ actorId: id, name: actor.name });
+      toast.success(`${actor.name} saved to favorites!`);
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error && err.message.toLowerCase().includes('already')
+          ? `${actor.name} is already in favorites.`
+          : `Failed to save ${actor.name}.`;
+      toast.error(msg);
+    }
+  };
 
   const bioLimit = 500;
   const bio = actor?.biography ?? '';
@@ -165,7 +181,21 @@ export default function ActorPage() {
 
               {/* Right: details */}
               <div className="col-md-9">
-                <h2 className="mb-1">{actor.name}</h2>
+                <div className="d-flex align-items-center gap-3 mb-1">
+                  <h2 className="mb-0">{actor.name}</h2>
+                  <button
+                    className="btn btn-outline-danger btn-sm"
+                    onClick={handleSaveFavorite}
+                    disabled={addFavorite.isPending}
+                  >
+                    {addFavorite.isPending ? (
+                      <span className="spinner-border spinner-border-sm me-1" />
+                    ) : (
+                      <i className="bi bi-heart me-1" />
+                    )}
+                    Save to Favorites
+                  </button>
+                </div>
 
                 {actor.known_for_department && (
                   <p className="text-muted mb-2">

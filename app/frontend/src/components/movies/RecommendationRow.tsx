@@ -30,7 +30,7 @@ export default function RecommendationRow({ movies, onSelect }: Props) {
               }
               alt={movie.title}
               className="rounded w-100 mb-1"
-              style={{ height: 150, objectFit: 'cover' }}
+              style={{ height: 150, objectFit: 'contain', backgroundColor: '#1a1a2e' }}
               onError={(e) => {
                 (e.target as HTMLImageElement).src = '/img/no-image.png';
               }}

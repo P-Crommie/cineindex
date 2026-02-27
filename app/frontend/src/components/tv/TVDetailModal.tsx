@@ -140,7 +140,7 @@ export default function TVDetailModal({ tvId, onClose, onNavigate }: Props) {
                         src={rec.poster_path ? `${TMDB_IMG}${rec.poster_path}` : '/img/no-image.png'}
                         alt={rec.name}
                         className="rounded mb-1"
-                        style={{ width: 90, height: 130, objectFit: 'cover' }}
+                        style={{ width: 90, height: 130, objectFit: 'contain', backgroundColor: '#1a1a2e' }}
                         onError={(e) => { (e.target as HTMLImageElement).src = '/img/no-image.png'; }}
                       />
                       <div className="small text-truncate">{rec.name}</div>

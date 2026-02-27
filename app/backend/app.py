@@ -144,26 +144,26 @@ def actors():
             if not actor_details:
                 return jsonify({"success": False, "message": "Actor not found on TMDB"}), 404
 
-            movie_credits = tmdb_service.get_person_movie_credits(actor_id)
-            if not movie_credits:
+            combined_credits = tmdb_service.get_person_combined_credits(actor_id)
+            if not combined_credits:
                 return jsonify({"success": False, "message": "Failed to fetch actor credits"}), 502
 
             saved_actor_id = actor_repo.save_actor(actor_details)
 
-            movies = movie_credits.get('cast', [])
-            actor_repo.save_actor_movies(saved_actor_id, movies)
+            credits = combined_credits.get('cast', [])
+            actor_repo.save_actor_movies(saved_actor_id, credits)
 
             actor_repo.increment_favorite_count(saved_actor_id)
             cache_service.increment_favorite_count(int(actor_id))
             cache_service.add_to_popular_actors(int(actor_id), score=5.0)
 
             cache_service.cache_actor_details(actor_id, actor_details)
-            cache_service.cache_actor_credits(actor_id, movie_credits)
+            cache_service.cache_actor_credits(actor_id, combined_credits)
 
             return jsonify({
                 "success": True,
                 "actor_id": saved_actor_id,
-                "total_movies": len(movies)
+                "total_credits": len(credits)
             }), 201
 
         elif request.method == 'GET':

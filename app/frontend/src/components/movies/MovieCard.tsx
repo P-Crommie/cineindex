@@ -27,7 +27,7 @@ export default function MovieCard({ movie, onViewDetails }: Props) {
           src={imageUrl}
           alt={movie.title}
           className="card-img-top"
-          style={{ height: 400, objectFit: 'cover' }}
+          style={{ height: 400, objectFit: 'contain', backgroundColor: '#1a1a2e' }}
         />
         <div className="card-body d-flex flex-column">
           <h5 className="card-title">{movie.title}</h5>

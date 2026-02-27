@@ -35,6 +35,8 @@ export interface MovieCredit {
   vote_average?: number;
   poster_path?: string | null;
   overview?: string;
+  media_type?: 'movie' | 'tv';
+  episode_count?: number;
 }
 
 export interface FavoriteActor {

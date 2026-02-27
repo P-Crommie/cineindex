@@ -19,7 +19,7 @@ export default function TVCard({ show, onViewDetails }: Props) {
           src={posterUrl}
           alt={show.name}
           className="card-img-top"
-          style={{ height: 280, objectFit: 'cover' }}
+          style={{ height: 280, objectFit: 'contain', backgroundColor: '#1a1a2e' }}
           onError={(e) => {
             (e.target as HTMLImageElement).src = '/img/no-image.png';
           }}
