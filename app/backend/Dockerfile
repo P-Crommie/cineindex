@@ -29,8 +29,7 @@ ENV PATH="/opt/venv/bin:$PATH"
 # Install curl for healthcheck
 RUN apk add --no-cache curl
 
-# Copy application code (pure API — no templates or static files)
-COPY app.py config.py ./
+COPY app.py config.py telemetry.py ./
 COPY services/ ./services/
 COPY repositories/ ./repositories/
 COPY utils/ ./utils/

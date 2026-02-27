@@ -1,9 +1,10 @@
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 from pymongo import MongoClient
+from opentelemetry import trace, metrics
 import logging
 import os
-from prometheus_client import generate_latest, CONTENT_TYPE_LATEST, Counter
+import time
 
 # Import configuration
 from config import config
@@ -38,9 +39,44 @@ if config_errors:
         logger.error(f"Configuration error: {error}")
     raise RuntimeError("Invalid configuration. Check logs for details.")
 
-# Create a Prometheus counter for the actor search endpoint
-actor_search_counter = Counter(
-    'actor_search_counter', 'Number of times the /actor/search endpoint has been accessed')
+# Initialise OpenTelemetry — must come after app creation so FlaskInstrumentor
+# can wrap the app, and after logging.basicConfig so the log handlers exist.
+from telemetry import configure_telemetry
+configure_telemetry(app, config)
+
+tracer = trace.get_tracer(__name__)
+
+# ── HTTP metrics ─────────────────────────────────────────────────────────────
+_meter = metrics.get_meter(__name__)
+
+_http_duration = _meter.create_histogram(
+    name='http.server.duration',
+    description='Duration of inbound HTTP requests',
+    unit='ms',
+)
+
+_http_requests = _meter.create_counter(
+    name='http.server.request.count',
+    description='Total number of inbound HTTP requests',
+)
+
+
+@app.before_request
+def _start_timer() -> None:
+    request._start_time = time.monotonic()  # type: ignore[attr-defined]
+
+
+@app.after_request
+def _record_http_metrics(response):
+    elapsed_ms = (time.monotonic() - getattr(request, '_start_time', time.monotonic())) * 1000
+    attrs = {
+        'http.method': request.method,
+        'http.route': request.path,
+        'http.status_code': response.status_code,
+    }
+    _http_duration.record(elapsed_ms, attrs)
+    _http_requests.add(1, attrs)
+    return response
 
 # Connect to the MongoDB server
 try:
@@ -65,18 +101,12 @@ def health():
     return jsonify({"status": "Ok"})
 
 
-@app.route('/metrics')
-def metrics():
-    return generate_latest(), 200, {'Content-Type': CONTENT_TYPE_LATEST}
-
-
 # ==================== ACTOR SEARCH API ====================
 
 @app.route('/api/v1/actors/search', methods=['GET'])
 def api_search_actor():
     """Search for an actor by name."""
     try:
-        actor_search_counter.inc()
         query = request.args.get('query', '').strip()
 
         if not query:
@@ -85,11 +115,17 @@ def api_search_actor():
         if len(query) > 100:
             return jsonify({"success": False, "message": "Search query too long"}), 400
 
+        span = trace.get_current_span()
+        span.set_attribute("actor.search.query", query)
+
         # Check cache first
         cached_result = cache_service.get_cached_search(query)
         if cached_result:
             logger.debug(f"Cache hit for search: {query}")
+            span.set_attribute("actor.search.cache_hit", True)
             return jsonify({"success": True, "data": cached_result, "cached": True})
+
+        span.set_attribute("actor.search.cache_hit", False)
 
         # Call TMDB API
         search_results = tmdb_service.search_person(query)
@@ -99,6 +135,7 @@ def api_search_actor():
 
         first_result = search_results['results'][0]
         actor = tmdb_service.extract_actor_summary(first_result)
+        span.set_attribute("actor.search.result_name", actor.get('name', ''))
 
         # Cache the result
         cache_service.cache_search_result(query, actor)
@@ -131,6 +168,10 @@ def actors():
                 return jsonify({"success": False, "message": "actor_id and name are required"}), 400
 
             actor_id_str = str(actor_id)
+
+            span = trace.get_current_span()
+            span.set_attribute("actor.id", actor_id_str)
+            span.set_attribute("favorite.entity_type", "actor")
 
             actor_exists = actor_repo.get_actor(actor_id_str)
             if actor_exists:
@@ -383,10 +424,14 @@ def api_search_movies():
 def api_movie_details(movie_id):
     """Get detailed movie information."""
     try:
+        span = trace.get_current_span()
+        span.set_attribute("movie.id", movie_id)
+
         movie = tmdb_service.get_movie_details(movie_id)
         if not movie:
             return jsonify({"success": False, "message": "Movie not found"}), 404
 
+        span.set_attribute("movie.title", movie.get('title', ''))
         return jsonify({"success": True, "data": movie})
 
     except Exception as e:
@@ -715,6 +760,11 @@ def favorite_movies():
                 return jsonify({"success": False, "message": "movie_id is required"}), 400
 
             movie_id_str = str(movie_id)
+
+            span = trace.get_current_span()
+            span.set_attribute("movie.id", movie_id_str)
+            span.set_attribute("favorite.entity_type", "movie")
+
             if movie_repo.get_movie(movie_id_str):
                 return jsonify({
                     "success": False,
@@ -762,6 +812,9 @@ def favorite_movie_detail(movie_id):
 def api_tv_details(tv_id):
     """Get detailed TV show information."""
     try:
+        span = trace.get_current_span()
+        span.set_attribute("tv.id", tv_id)
+
         cached = cache_service.get(f"tv:details:{tv_id}")
         if cached:
             return jsonify({"success": True, "data": cached, "cached": True})
@@ -770,6 +823,7 @@ def api_tv_details(tv_id):
         if not tv:
             return jsonify({"success": False, "message": "TV show not found"}), 404
 
+        span.set_attribute("tv.name", tv.get('name', ''))
         cache_service.set(f"tv:details:{tv_id}", tv, ttl=config.CACHE_TTL_ACTOR_DETAILS)
         return jsonify({"success": True, "data": tv, "cached": False})
 
@@ -861,6 +915,11 @@ def favorite_tv_shows():
                 return jsonify({"success": False, "message": "tv_id is required"}), 400
 
             tv_id_str = str(tv_id)
+
+            span = trace.get_current_span()
+            span.set_attribute("tv.id", tv_id_str)
+            span.set_attribute("favorite.entity_type", "tv_show")
+
             if tv_repo.get_show(tv_id_str):
                 return jsonify({
                     "success": False,

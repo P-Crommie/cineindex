@@ -2,6 +2,8 @@
 import requests
 import logging
 from typing import Optional, Dict, Any, List
+from opentelemetry import trace
+from opentelemetry.trace import SpanKind, StatusCode
 from config import config
 
 logger = logging.getLogger(__name__)
@@ -20,6 +22,7 @@ class TMDBService:
         self.api_key = config.TMDB_API_KEY
         self.timeout = config.TMDB_REQUEST_TIMEOUT
         self.session = requests.Session()
+        self._tracer = trace.get_tracer(__name__)
 
     def _make_request(self, endpoint: str, params: Optional[Dict] = None) -> Dict[str, Any]:
         """
@@ -41,26 +44,41 @@ class TMDBService:
         params['api_key'] = self.api_key
         url = f"{self.base_url}{endpoint}"
 
-        try:
-            response = self.session.get(
-                url, params=params, timeout=self.timeout)
+        with self._tracer.start_as_current_span(
+            f"tmdb{endpoint}",
+            kind=SpanKind.CLIENT,
+        ) as span:
+            span.set_attribute("tmdb.endpoint", endpoint)
 
-            if response.status_code == 401:
-                raise TMDBServiceError("Invalid API key")
-            elif response.status_code == 404:
-                return None
-            elif response.status_code != 200:
-                raise TMDBServiceError(
-                    f"TMDB API returned status {response.status_code}")
+            try:
+                response = self.session.get(
+                    url, params=params, timeout=self.timeout)
 
-            return response.json()
+                span.set_attribute("http.response.status_code", response.status_code)
 
-        except requests.exceptions.Timeout:
-            logger.error(f"Timeout fetching {endpoint}")
-            raise TMDBServiceError("Request timed out")
-        except requests.exceptions.RequestException as e:
-            logger.error(f"Request failed for {endpoint}: {e}")
-            raise TMDBServiceError("Failed to connect to TMDB API")
+                if response.status_code == 401:
+                    raise TMDBServiceError("Invalid API key")
+                elif response.status_code == 404:
+                    return None
+                elif response.status_code != 200:
+                    raise TMDBServiceError(
+                        f"TMDB API returned status {response.status_code}")
+
+                return response.json()
+
+            except requests.exceptions.Timeout as e:
+                logger.error(f"Timeout fetching {endpoint}")
+                span.record_exception(e)
+                span.set_status(StatusCode.ERROR, "Request timed out")
+                raise TMDBServiceError("Request timed out")
+            except requests.exceptions.RequestException as e:
+                logger.error(f"Request failed for {endpoint}: {e}")
+                span.record_exception(e)
+                span.set_status(StatusCode.ERROR, str(e))
+                raise TMDBServiceError("Failed to connect to TMDB API")
+            except TMDBServiceError as e:
+                span.set_status(StatusCode.ERROR, str(e))
+                raise
 
     # ==================== PERSON/ACTOR ENDPOINTS ====================
 

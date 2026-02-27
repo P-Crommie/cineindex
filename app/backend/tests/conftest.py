@@ -44,13 +44,17 @@ def _patch_externals():
     os.environ.setdefault("API_KEY", "test-tmdb-key-000")
     os.environ.setdefault("SECRET_KEY", "test-secret")
 
+    # ── OTel: prevent real providers from initialising during tests ──
+    p_telemetry = patch("telemetry.configure_telemetry", lambda app, config: None)
+
     # Start patches
     p_mongo.start()
     p_redis_pool.start()
     p_redis_client.start()
+    p_telemetry.start()
 
     return {
-        "patchers": [p_mongo, p_redis_pool, p_redis_client],
+        "patchers": [p_mongo, p_redis_pool, p_redis_client, p_telemetry],
         "mock_db": mock_db,
         "mock_redis": mock_redis_client,
     }
@@ -95,6 +99,7 @@ def mock_tmdb():
         get_person_images=DEFAULT,
         get_trending_people=DEFAULT,
         get_popular_people=DEFAULT,
+        get_person_combined_credits=DEFAULT,
         search_movie=DEFAULT,
         get_movie_details=DEFAULT,
         build_image_url=DEFAULT,
